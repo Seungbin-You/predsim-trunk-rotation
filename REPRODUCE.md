@@ -16,6 +16,7 @@ Results accumulate in `Results/optimaltrajectories.npy`. `analysis/export_cases.
 | `hipRotStiffness`, `subtalarStiffness` | linear springs (N m rad-1) on hip rotation / subtalar, both legs (factor TR) |
 | `fixedStrideTime` | stride time imposed within +-0.1% (factor C) |
 | `GRMzTerm` + `GRMzMode: 'pelvis_sum'` | cost on the net external vertical moment about the pelvis origin, both feet (factor AM) |
+| `GRMzRefOffsetX` | fore-aft offset (m) of the reference point of the `pelvis_*` modes from the pelvis origin (default 0); about -0.07 places it at the mean position of the whole-body centre of mass (sensitivity analysis, Tables S16-S17) |
 | `freeMomentTerm` | cost on the free moment of each foot (factor FM) |
 | `pelvisRotTerm` | diagnostic penalty on pelvic rotation (energetic cost curves only) |
 | `jointAccelerationTerm` | joint-acceleration weight w_acc (nominal 50 000) |
@@ -34,6 +35,9 @@ Bug fixes to the original code: bounds.py (pandas duplicate insert above 1.33 m 
 python analysis\make_fig1.py                 # Fig. 1 (needs figures/fig1a_model.png)
 python analysis\make_figures_paper.py figures  # Figs 2-6, S1, S2
 python analysis\make_tables_paper.py           # Tables S10-S13 and additions to Table S4 (analysis/out)
+python analysis\make_tables_S14_S17.py         # Tables S14-S17 (analysis/out)
+python analysis\com_vs_pelvis.py <cases>       # penalised (pelvis-referenced) moment vs moment about the centre of mass (needs OpenSim 4.6)
+python analysis\com_vs_ref.py <cases>          # same for cases that use GRMzRefOffsetX
 ```
 `Results/optimaltrajectories.npy` contains every solution listed below, so figures and tables can be regenerated without re-running the simulations.
 
@@ -63,6 +67,16 @@ python analysis\make_tables_paper.py           # Tables S10-S13 and additions to
 | speed diagnostics, 1.6 m s-1 (Table S10) | C from 296: 372; stride-time sweep: 372, 378, 373, 374; scaled w_acc: 375, 376, 377 (1.45); other guess: 321; scaled w_AM: 379-382 |
 | TR at one joint; lumbar spring (Table S11) | 392 (hip), 393 (subtalar); 397 (20), 398 (50 N m rad-1) |
 | arm actuator weight (Table 1, Table S11) | TR+C+AM: 394 (x0.1), 302 (x1), 399 (x2), 400 (x4), 395/401/402 (x10, three guesses); TR+C: 396 (x0.1), 403 (x10) |
+
+## Case map (additional analyses at 1.33 m s-1 unless stated; Tables S14-S17, Fig. 5D)
+| content | cases |
+|---|---|
+| stride time imposed with AM, 0.95/1.00/1.08/1.12/1.17 s | nominal: 439, 438, 440, 441, 442 (1.036 s: 302; free: 329); arm-matched: 444, 443, 445, 446, 447 (1.036 s: 410; free: 408) |
+| pelvic-rotation penalty on the human-like solutions (w_pel 1000/3000/10 000/30 000) | TR+C+AM: 448, 462, 450, 451 (3000 from other initial guesses: 449, 461); arm-matched C+AM: 452, 453, 454, 455 |
+| AM weight 1/3/10 x arm actuator weight | x0.5: 457, 456, 458; x1: 369, 302, 370; x2: 429, 399, 430; x4: 459, 400, 460 |
+| moment about a point near the centre of mass (`GRMzRefOffsetX`), AM weight 1/3/10/30 | TR+C+AM: 469, 463, 467, 468 (other initial guesses: 466 for 3, 470 for 10); arm-matched TR+C+AM: 473, 465, 471, 472; arm-matched C+AM: 464 (3), 474 (10) |
+| same, AM / TR+AM / C+AM | 475, 476, 477 |
+| same, TR+C+AM at 0.8/1.0/1.45/1.52/1.6 m s-1 | 478, 479, 480, 481, 482 |
 
 ## Case map (arm-matched model, w_4 x2; Table 2, Tables S12-S13)
 | content | cases |

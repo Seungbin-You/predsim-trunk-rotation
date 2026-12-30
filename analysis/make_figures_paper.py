@@ -386,6 +386,11 @@ def fig4():
 
 # ═══ Fig. 5 — trunk coordination ════════════════════════════════════════
 AM_DOSE = [('214', 0), ('369', 1), ('302', 3), ('370', 10), ('371', 30)]
+AM_DOSE2 = [('407', 0), ('429', 1), ('399', 3), ('430', 10), ('431', 30)]   # arm-matched model (w4 x2)
+CAM2 = '#CC79A7'                                    # arm-matched colour
+# same series with the penalised moment evaluated about a point near the centre of mass (GRMzRefOffsetX)
+AM_DOSE_G = [('214', 0), ('469', 1), ('463', 3), ('467', 10), ('468', 30)]
+AM_DOSE2_G = [('407', 0), ('473', 1), ('465', 3), ('471', 10), ('472', 30)]
 WACC_TCA = [('302', 50000), ('326', 10000), ('327', 1000)]
 LOCKS = [('302', 'free'), ('303', 'arms\nlocked'), ('304', 'lumbar\nlocked'), ('305', 'both\nlocked')]
 
@@ -420,7 +425,22 @@ def fig5():
     ax = fig.add_subplot(gs[1, 0])
     dd = [(c, w) for c, w in AM_DOSE if c in d]
     xs = [max(w, 0.3) for _, w in dd]
-    ax.plot(xs, [M(c)['tp'] for c, _ in dd], color=CT, marker='D', ls='--', label='thorax–pelvis phase')
+    ax.plot(xs, [M(c)['tp'] for c, _ in dd], color=CT, marker='D', ls='--', label='nominal')
+    dd2 = [(c, w) for c, w in AM_DOSE2 if c in d]
+    ax.plot([max(w, 0.3) for _, w in dd2], [M(c)['tp'] for c, _ in dd2], color=CAM2, marker='o', ls=':', label='arm-matched')
+    hG = None
+    for ser, col, mk in ((AM_DOSE_G, CT, 'D'), (AM_DOSE2_G, CAM2, 'o')):
+        dg = [(c, w) for c, w in ser if c in d]
+        if len(dg) == len(ser):   # drawn only when the centre-of-mass-referenced cases are in the results file
+            ax.plot([max(w, 0.3) for _, w in dg], [M(c)['tp'] for c, _ in dg], color=col, marker=mk,
+                    mfc='white', mew=0.7, ms=3.2, ls='-', lw=0.7, zorder=1.5)
+            hG = Line2D([], [], color=MUTED, marker='o', mfc='white', mew=0.7, ms=3.2, ls='-', lw=0.7,
+                        label='moment about COM')
+    hh, ll = ax.get_legend_handles_labels()
+    if hG is not None:
+        hh.append(hG); ll.append(hG.get_label())
+    ax.legend(hh, ll, loc='lower right', fontsize=5.5, frameon=False, handlelength=2.2, labelspacing=0.25,
+              borderaxespad=0.1)
     exp_line(ax, mE['tp'])
     ax.set_xscale('log'); ax.set_xticks([0.3, 1, 3, 10, 30]); ax.set_xticklabels(['0', '1', '3', '10', '30'])
     ax.set_xlabel(r'$w_\mathrm{AM}$'); ax.set_ylabel('Thorax–pelvis phase (deg)')

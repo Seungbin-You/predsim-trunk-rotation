@@ -208,6 +208,12 @@ for case in cases:
         GRMzMode = settings[case]['GRMzMode']
     if GRMzMode not in ('sum', 'each', 'free', 'pelvis_sum', 'pelvis_each'):
         raise ValueError(f'Unknown GRMzMode: {GRMzMode}')
+    # Fore-aft offset (m, global x) of the reference point of the 'pelvis_*'
+    # modes from the pelvis origin; the whole-body centre of mass lies about
+    # 0.07 m posterior to the pelvis origin (offset = -0.07). Default 0.
+    GRMzRefOffsetX = 0.0
+    if 'GRMzRefOffsetX' in settings[case]:
+        GRMzRefOffsetX = settings[case]['GRMzRefOffsetX']
 
     ###########################################################################
     # Numerical settings.
@@ -1436,7 +1442,7 @@ for case in cases:
                 GRMzTerm = Tr**2 + Tl**2
             elif GRMzMode in ('pelvis_each', 'pelvis_sum'):
                 # My_P = My_O - z_p*Fx + x_p*Fz  (P = pelvis origin, y vertical)
-                xp = Qskj_nsc[idxPelTx, j+1]
+                xp = Qskj_nsc[idxPelTx, j+1] + GRMzRefOffsetX
                 zp = Qskj_nsc[idxPelTz, j+1]
                 Fr, Fl = Tj[idxGRF_r], Tj[idxGRF_l]
                 Mpr = Tj[idxGRMz_r] - zp*Fr[0] + xp*Fr[2]
