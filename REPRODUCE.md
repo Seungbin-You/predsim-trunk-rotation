@@ -95,6 +95,8 @@ python analysis\com_vs_ref.py <cases>          # same for cases that use GRMzRef
 | C+AM, 0.8/1.0/1.33/1.45/1.52/1.6 | 420, 421, 410, 422, 423, 424 |
 | TR+C+AM, 0.8/1.0/1.33/1.45/1.52/1.6 | 415, 416, 399, 417, 418, 419 |
 
+Solver status: `optimaltrajectories.npy` stores the IPOPT return status of each case (`Solve_Succeeded` for every case used in the manuscript). Ten early cases (24, 60, 64, 80-83, 90-92) were run before the status was written to this file and carry only the iteration count; their status in the per-case `stats.npy` files is `Solve_Succeeded` as well, with the same iteration counts.
+
 Cases not listed are exploratory runs from earlier stages of the project and are kept in `settings.py` for completeness; they are not used in the manuscript.
 
 Note: the Windows external function (OpenSimModel/*/Model/*.dll) is the one distributed with the original implementation. If it fails to load on your system, regenerate it from the .osim model with OpenSimAD; the simulations in this study used a local rebuild of the same, unmodified model.

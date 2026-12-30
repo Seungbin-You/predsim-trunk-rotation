@@ -219,6 +219,7 @@ Case & $w_\mathrm{pel}$ & $T$ & $L$ & Pel. & Tho. & Lum. & $\varphi$ & FM & COT 
  & & (s) & (m) & (deg) & (deg) & (deg) & (deg) & (N\,m) & (J\,kg$^{-1}$\,m$^{-1}$) & (\%) \\
 \midrule
 """
+DAGGER = '$^\\dagger$'    # kept outside the f-string: a backslash inside an f-string expression needs Python 3.12
 SET = None
 try:
     import importlib.util
@@ -238,7 +239,7 @@ for i, (t, cs) in enumerate(b18):
         w = SET[c].get('pelvisRotTerm', 0) if SET else ''
         w = '{:,}'.format(int(w)).replace(',', '\\,') if (w != '' and w >= 10000) else ('%d' % w if w != '' else '')
         out += (f"{c} & {w} & {m['T']:.3f} & {m['L']:.2f} & {m['pel']:.1f} & {m['tho']:.1f} & {m['lum']:.1f} & "
-                f"{m['ph']:.0f}{'$^\\dagger$' if m['lead'] else ''} & {m['fm']:.1f} & {m['cot']:.3f} & "
+                f"{m['ph']:.0f}{DAGGER if m['lead'] else ''} & {m['fm']:.1f} & {m['cot']:.3f} & "
                 f"{100 * (m['cot'] / c0 - 1):.2f} \\\\\n")
 out += "\\bottomrule\n\\end{tabular}\n\\end{table}\n\n"
 
