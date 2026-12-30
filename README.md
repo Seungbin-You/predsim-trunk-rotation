@@ -1,5 +1,7 @@
 # Tutorial: 3D Predictive Simulations of Walking
 
+> **This repository is a fork** used for the study *What limits pelvic rotation in human walking? A predictive simulation study*. See [Pelvic rotation study](#pelvic-rotation-study-fork-of-predsim_tutorial) at the end of this page and [REPRODUCE.md](REPRODUCE.md). The original tutorial follows unchanged.
+
 This tutorial aims to guide users through the steps required to generate 3D predictive simulations of walking while leveraging [OpenSimAD](https://github.com/antoinefalisse/opensimAD). OpenSimAD is a custom version of OpenSim that supports algorithmic differentiation.
 
 The generated predictive simulations should look like this:
@@ -89,58 +91,70 @@ This work is covered in three publications. Please consider citing these papers:
 3. Study about using predictive simulations to investigate the effect of mechanical assumptions:
 	- Falisse A, Afschrift M, De Groote F (2022) _Modeling toes contributes to realistic stance knee mechanics in three-dimensional predictive simulations of walking. PLoS ONE 17(1): e0256311. https://doi.org/10.1371/journal.pone.0256311
 
-# Trunk rotation study (fork of predsim_tutorial)
+# Pelvic rotation study (fork of predsim_tutorial)
 
 This fork contains the code, settings and results for
 
-> You, S., & Kim, K. (2026). *Transverse-plane trunk kinematics in predictive gait
-> simulation: evaluation and a test of the angular momentum hypothesis.*
-> (submitted)
+> You, S. and Kim, K. *What limits pelvic rotation in human walking? A predictive
+> simulation study.* (manuscript in preparation)
 
 It is based on [predsim_tutorial](https://github.com/antoinefalisse/predsim_tutorial)
-by Antoine Falisse (Apache-2.0). Please also cite the publications listed in the
-original README below.
+by Antoine Falisse (Apache-2.0). Please also cite the publications listed above.
+
+**[REPRODUCE.md](REPRODUCE.md) is the guide to this study**: it lists the settings keys
+added to `main.py`, the commands that regenerate every figure and supplementary table,
+and the case numbers behind each of them.
 
 ## Changes relative to predsim_tutorial
 
 | File | Change |
 |---|---|
-| `main.py` | Two added objective terms: `pelvisRotTerm` (squared pelvis rotation; diagnostic) and `GRMzTerm` with `GRMzMode` = `pelvis_sum` (vertical ground reaction moment about the pelvis origin, summed over both feet, squared; main text), `free` (free moment of each foot), `each`/`sum` (moment about the ground origin; origin-dependent, Supplementary S1). Unknown modes raise an error. Ground reaction moments and solver statistics are added to the saved results. |
-| `guesses.py` | `coldStart`: replaced `DataFrame.append` (removed in pandas 2) by building a list and creating the DataFrame once, as in `hotStart`. |
-| `bounds.py` | Line 128: added `and joint == 'pelvis_tx'` to the condition `self.targetSpeed > 1.33`, which otherwise caused a duplicate pandas insert at speeds above 1.33 m/s. |
-| `settings.py` | All simulations of the study (IDs = Supplementary Tables S1 and S5). See the header for the groups and for cases 116–124. |
+| `main.py` | Optional terms and constraints selected per case in `settings.py`: passive torsional springs at the hip and subtalar joints (TR), imposed stride time (C), a cost on the net external vertical moment about the pelvis origin (AM; `GRMzTerm`, `GRMzMode: 'pelvis_sum'`, optional `GRMzRefOffsetX`), a cost on the free moment (FM), a diagnostic penalty on pelvic rotation, joint locking, a lateral-stability cost and warm starts from stored solutions. The full list of keys is in REPRODUCE.md. Ground reaction moments and solver statistics are added to the saved results. |
+| `guesses.py` | `coldStart`: replaced `DataFrame.append` (removed in pandas 2). |
+| `bounds.py` | Added `and joint == 'pelvis_tx'` to the condition `self.targetSpeed > 1.33`, which otherwise caused a duplicate pandas insert at speeds above 1.33 m/s. |
+| `settings.py` | All simulations of the study; case numbers are those used in the Supplementary Tables. |
 | `analysis/` | Post-processing scripts (below). |
-| `Results/optimaltrajectories.npy` | Solutions of all simulations. |
+| `Results/optimaltrajectories.npy` | Stored solutions of all cases. |
+
+## Cost of transport and stride length
+
+`main.py` stores each solution at the 50 mesh points of a gait cycle, and its
+post-processing (unchanged from the original framework) integrates metabolic power and
+measures distance between the first and the last point, i.e. over 49 of the 50
+intervals. The stored `COT` and `stride_length` are therefore not full-cycle values.
+`analysis/fullcycle.py` recomputes both over the complete cycle from the stored muscle
+states, after checking that it reproduces the stored value of each case; the full-cycle
+cost of transport is 0.24-0.97 % lower. **All values in the paper, its figures and
+its tables are full-cycle values**; `python analysis/fullcycle.py` writes them to
+`analysis/out/cot_full_cycle.csv`.
 
 ## Reproducing a simulation
 
 ```
-python main.py 138        # selected condition (w_AM = 3, generic initial guess)
+python main.py 302        # TR+C+AM at 1.33 m/s
 ```
 
-Run one case per process (`for %c in (130 131) do python main.py %c` on Windows).
-Each case at N = 25 takes about 20 min on a desktop PC. Tested with Python 3.9,
-OpenSim 4.4 (conda-forge), CasADi 3.x, NumPy 1.x and pandas 2.x on Windows with
-MSVC. Note that `main.py` uses N = 50 by default; all cases in `settings.py` set N.
-
-**Cases 116–124** were run before the pelvis-referenced branch existed in
-`main.py` and therefore used the origin-referenced `sum` penalty, although their
-settings specify `pelvis_*`. Re-running them with this `main.py` does not
-reproduce the values in Supplementary Table S1.
+Run one case per process (`for %c in (302 399) do python main.py %c` on Windows).
+A case with 25 mesh intervals takes about 20 min on a desktop PC. Tested with Python
+3.9, OpenSim 4.4, CasADi 3.x, NumPy 1.x and pandas 2.x on Windows.
 
 ## Analysis scripts
 
-Run from the repository root, e.g. `python analysis/phase_harmonic.py 0 114 138`.
+Run from the repository root.
 
-| Script | Output (manuscript) |
+| Script | Output |
 |---|---|
-| `phase_harmonic.py` | First-harmonic amplitudes and relative phases (Table 2) |
-| `check_other_planes.py` | Agreement for 16 coordinates (Table 3, Table S2) |
-| `pelvis_moment.py`, `free_moment.py` | Vertical moments about the pelvis and free moments (Table 2) |
-| `com_vs_pelvis.py` | Pelvis origin vs centre of mass, moment vs dL/dt (Methods 2.3, Results 3.3) |
-| `momentum_contribution.py` | Vertical angular momentum and segment contributions (Results 3.3, Table S4) |
-| `case_table.py` | All simulations (Tables S1, S5) |
-| `make_figures.py`, `make_fig1.py` | Figures 1–5 |
+| `make_figures_paper.py`, `make_fig1.py` | Figures 1-6, S1 and S2 |
+| `make_tables_paper.py` | Supplementary Tables S10-S13 and additions to S4 |
+| `make_tables_S14_S18.py` | Supplementary Tables S14-S18 |
+| `fullcycle.py` | Full-cycle cost of transport and stride length (used by the three scripts above) |
+| `com_vs_pelvis.py`, `com_vs_ref.py` | Penalised vertical moment versus the moment about the centre of mass (needs OpenSim 4.6) |
+| `momentum_contribution.py`, `segment_momentum.py` | Whole-body vertical angular momentum and segment contributions |
+| `hip_quasi_stiffness.py` | Quasi-stiffness of the hip in rotation during stance (Supplementary Section S1) |
+| `export_cases.py` | Writes a subset of cases to `Results/export_cases.npy` |
+
+The remaining scripts in `analysis/` belong to earlier stages of the project and are
+kept for completeness; they print the stored (49-interval) cost of transport.
 
 ## License
 

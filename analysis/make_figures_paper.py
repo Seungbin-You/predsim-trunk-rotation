@@ -38,6 +38,9 @@ EXP = 'OpenSimModel/Hamner_modified/experimentalData.npy'
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'figures'
 os.makedirs(OUT, exist_ok=True)
 d = np.load(RES, allow_pickle=True).item()
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fullcycle import FullCycle  # noqa: E402
+FC = FullCycle(d)   # cost of transport and stride length over the whole gait cycle (see fullcycle.py)
 E = np.load(EXP, allow_pickle=True).item()['Hamner_modified']
 
 # ── style ───────────────────────────────────────────────────────────────
@@ -127,8 +130,8 @@ def M(c):
     return dict(pel=np.ptp(pel), tho=np.ptp(tho), lum=np.ptp(lum),
                 tp=abs(ph(tho, pel)), lp=abs(ph(lum, pel)),
                 ph_hip=ph(pel, Q(c, 'hip_flexion_r')),
-                cot=float(d[c]['COT']), fm_peak=np.abs(fm).max(), fm_rms=np.sqrt(np.mean(fm ** 2)),
-                stride=float(d[c]['stride_length']), T=stride_time(c))
+                cot=FC.cot(c), fm_peak=np.abs(fm).max(), fm_rms=np.sqrt(np.mean(fm ** 2)),
+                stride=FC.stride_length(c), T=stride_time(c))
 
 
 # experiment (Hamner et al. 2010 data set, same model)
@@ -218,7 +221,7 @@ GROUPS = [('Gluteus maximus', ('glut_max',)),
 
 
 def group_cot(c):
-    mus = list(d[c]['muscles']); v = np.asarray(d[c]['COT_perMuscle'], float).ravel()
+    mus = list(d[c]['muscles']); v = FC.cot_per_muscle(c)
     out, used = [], np.zeros(len(mus), bool)
     for _, pre in GROUPS:
         sel = np.array([any(m.startswith(p) for p in pre) for m in mus])
@@ -232,7 +235,7 @@ def stance_work(c, joint):
     F = np.asarray(d[c]['GRF']); st = F[1] > 20
     P = T(c, joint) * np.radians(Qd(c, joint))        # coordinate speeds are stored in deg s-1
     dt = stride_time(c) / P.size
-    return np.sum(np.clip(P[st], 0, None)) * dt / float(d[c]['stride_length'])
+    return np.sum(np.clip(P[st], 0, None)) * dt / FC.stride_length(c)
 
 
 CURVES = [  # pelvisRotTerm continuation sweeps (w_pel: case)
@@ -435,7 +438,7 @@ def fig5():
             ax.plot([max(w, 0.3) for _, w in dg], [M(c)['tp'] for c, _ in dg], color=col, marker=mk,
                     mfc='white', mew=0.7, ms=3.2, ls='-', lw=0.7, zorder=1.5)
             hG = Line2D([], [], color=MUTED, marker='o', mfc='white', mew=0.7, ms=3.2, ls='-', lw=0.7,
-                        label='moment about COM')
+                        label='moment near COM')
     hh, ll = ax.get_legend_handles_labels()
     if hG is not None:
         hh.append(hG); ll.append(hG.get_label())

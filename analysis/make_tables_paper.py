@@ -3,6 +3,7 @@
 Usage (from the repository root):  python analysis/make_tables_paper.py
 Rows: case, condition, speed, stride time, stride length, pelvis/thorax/lumbar ROM,
 thorax-pelvis phase (first harmonic), peak stance free moment, COT, objective.
+Stride length and COT are full-cycle values (analysis/fullcycle.py).
 Output: analysis/out/tables_S10_S13.tex, analysis/out/table_S4_additions.tex
 """
 import os
@@ -10,6 +11,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'analysis', 'out')
 import numpy as np
 D=np.load(os.path.join(ROOT,'Results','optimaltrajectories.npy'),allow_pickle=True).item()
+import sys; sys.path.insert(0, os.path.join(ROOT, 'analysis'))
+from fullcycle import FullCycle
+FC=FullCycle(D)   # full-cycle stride length and cost of transport
 h1=lambda x: np.fft.rfft(np.asarray(x,float)-np.mean(x))[1]
 def vals(c):
     r=D[c]; J=list(r['joints']); Q=np.asarray(r['coordinate_values']); g=lambda j:Q[J.index(j)]
@@ -19,8 +23,8 @@ def vals(c):
     for k in (0,3):
         Fv=F[k:k+3,:m]; Mv=G[k:k+3,:m]; Tq=(Mv*Fv).sum(0)/(Fv[1]+10); st=Fv[1]>50; fm=max(fm,np.max(np.abs(Tq[st])))
     v=float(np.squeeze(r.get('targetSpeed', np.nan))) if 'targetSpeed' in r else None
-    L=float(r['stride_length'])
-    return dict(T=T,L=L,pel=np.ptp(pel),tho=np.ptp(tho),lum=np.ptp(lum),ph=abs(np.degrees(np.angle(h1(tho)/h1(pel)))),FM=fm,COT=float(r['COT']),J=float(np.squeeze(r['objective'])),arm=np.ptp(g('arm_flex_r')))
+    L=FC.stride_length(c)
+    return dict(T=T,L=L,pel=np.ptp(pel),tho=np.ptp(tho),lum=np.ptp(lum),ph=abs(np.degrees(np.angle(h1(tho)/h1(pel)))),FM=fm,COT=FC.cot(c),J=float(np.squeeze(r['objective'])),arm=np.ptp(g('arm_flex_r')))
 def row(c,lab,v,extra=None):
     x=vals(c)
     s=f"{c} & {lab} & {v:g} & {x['T']:.3f} & {x['L']:.2f} & {x['pel']:.1f} & {x['tho']:.1f} & {x['lum']:.1f} & {x['ph']:.0f} & {x['FM']:.1f} & {x['COT']:.2f} & {x['J']:.1f}"

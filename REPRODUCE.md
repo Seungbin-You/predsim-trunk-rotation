@@ -35,18 +35,23 @@ Bug fixes to the original code: bounds.py (pandas duplicate insert above 1.33 m 
 python analysis\make_fig1.py                 # Fig. 1 (needs figures/fig1a_model.png)
 python analysis\make_figures_paper.py figures  # Figs 2-6, S1, S2
 python analysis\make_tables_paper.py           # Tables S10-S13 and additions to Table S4 (analysis/out)
-python analysis\make_tables_S14_S17.py         # Tables S14-S17 (analysis/out)
+python analysis\make_tables_S14_S18.py         # Tables S14-S18 (analysis/out)
+python analysis\fullcycle.py                   # full-cycle cost of transport and stride length of every case (analysis/out/cot_full_cycle.csv)
+python analysis\hip_quasi_stiffness.py         # quasi-stiffness of the hip in rotation (Supplementary Section S1)
 python analysis\com_vs_pelvis.py <cases>       # penalised (pelvis-referenced) moment vs moment about the centre of mass (needs OpenSim 4.6)
 python analysis\com_vs_ref.py <cases>          # same for cases that use GRMzRefOffsetX
 ```
 `Results/optimaltrajectories.npy` contains every solution listed below, so figures and tables can be regenerated without re-running the simulations.
+
+### Cost of transport and stride length
+`main.py` stores each solution at the 50 mesh points of a gait cycle; its post-processing (unchanged from the original framework) integrates metabolic power and measures distance between the first and the last point, i.e. over 49 of the 50 intervals, so the stored `COT` and `stride_length` are not full-cycle values. `analysis/fullcycle.py` recomputes both over the complete cycle from the stored muscle states (activations, normalised fibre lengths, fibre velocities), after checking that it reproduces the stored value of the case to a relative error of 1e-6 (the 422 cases with unmodified muscle parameters agree to 1e-9; cases 158 and 178-180, exploratory runs with modified muscle strength, are skipped). The full-cycle cost of transport is 0.24-0.97 % lower than the stored value. The figure and table scripts above use the full-cycle values, as do the main text and Tables S1-S18. Tables S1-S9 were assembled at earlier stages of the project; their cost-of-transport and stride-length columns were replaced by the full-cycle values of the same cases.
 
 ## Case map (main text)
 | content | cases |
 |---|---|
 | effort-minimising solution, 0.8/1.0/1.33/1.45/1.6 m s-1 | 294, 24, 0, 292, 296 |
 | joint-acceleration weight 500 ... 100 000 | 61, 83, 82, 60, 81, 80, 0, 84; metabolic x10: 64 |
-| cost of limiting pelvic rotation (w_pel continuation) | 1.33: 0, 90, 275, 91, 276, 92, 277; w_acc 2000: 82, 278-282; 0.8: 294, 283-286; 1.6: 296, 297-300 |
+| cost of limiting pelvic rotation (w_pel continuation; Table S18) | 1.33: 0, 90, 275, 91, 276, 92, 277; w_acc 2000: 82, 278-282; 0.8: 294, 283-286; 1.6: 296, 297-300 |
 | factorial TR / C / AM (1.33) | 0, 203, 212, 214, 328, 329, 330, 302 |
 | AM weight 0/1/3/10/30 (TR+C) | 214, 369, 302, 370, 371 |
 | TR+C+AM, w_acc 10 000 / 1000 | 326, 327 |
@@ -68,7 +73,7 @@ python analysis\com_vs_ref.py <cases>          # same for cases that use GRMzRef
 | TR at one joint; lumbar spring (Table S11) | 392 (hip), 393 (subtalar); 397 (20), 398 (50 N m rad-1) |
 | arm actuator weight (Table 1, Table S11) | TR+C+AM: 394 (x0.1), 302 (x1), 399 (x2), 400 (x4), 395/401/402 (x10, three guesses); TR+C: 396 (x0.1), 403 (x10) |
 
-## Case map (additional analyses at 1.33 m s-1 unless stated; Tables S14-S17, Fig. 5D)
+## Case map (additional analyses at 1.33 m s-1 unless stated; Tables S14-S18, Fig. 5D)
 | content | cases |
 |---|---|
 | stride time imposed with AM, 0.95/1.00/1.08/1.12/1.17 s | nominal: 439, 438, 440, 441, 442 (1.036 s: 302; free: 329); arm-matched: 444, 443, 445, 446, 447 (1.036 s: 410; free: 408) |
